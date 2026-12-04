@@ -24,3 +24,20 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Preloader: terminal-style blinking caret. */
+@keyframes preloader-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.preloader-caret {
+  animation: preloader-blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preloader-caret {
+    animation: none;
+  }
+}

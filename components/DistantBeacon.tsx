@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createShader } from "shaders/js";
+import { markShaderReady } from "./preload";
 import { SLIDE_TRANSITION_MS, useCurrentSlide } from "./Slideshow";
 
 // "Distant Beacon" — exported from the Shaders editor (saved shader 4753916).
@@ -132,6 +133,13 @@ const TEXT = {
   maxWidth: 0.9, // fraction of canvas width the text may occupy
 };
 
+/** Where the text settles on later slides: small, in the top-left corner. */
+const CORNER = {
+  fontSize: 0.07, // fraction of canvas height
+  maxWidth: 0.6, // fraction of canvas width it may take on narrow screens
+  margin: 0.04, // gap to the top and left edges, fraction of canvas height
+};
+
 /** One character's hover box. x is a fraction of canvas width, y of canvas height. */
 type CharBox = {
   index: number;
@@ -144,6 +152,8 @@ type CharBox = {
 type Layout = {
   text: string; // the text these measurements are for
   fontSize: number; // fraction of canvas height
+  aspect: number; // canvas width / height these measurements are for
+  lineWidthPer100: number; // width of the whole text on one line at 100px
   top: number; // ink top, canvas-height UV (0 = top)
   bottom: number; // ink bottom, canvas-height UV
   chars: CharBox[];
@@ -153,6 +163,8 @@ type Layout = {
 const FALLBACK_LAYOUT: Layout = {
   text: "",
   fontSize: TEXT.maxFontSize,
+  aspect: 16 / 9,
+  lineWidthPer100: 0,
   top: 0.4298,
   bottom: 0.5847,
   chars: [],
@@ -245,6 +257,8 @@ function computeLayout(text: string, aspect: number): Layout | null {
   return {
     text,
     fontSize,
+    aspect,
+    lineWidthPer100: widthPer100(text),
     top: Math.max(0, firstBaseline - first.actualBoundingBoxAscent * f),
     bottom: Math.min(1, lastBaseline + last.actualBoundingBoxDescent * f),
     chars,
@@ -367,9 +381,11 @@ function useShader(
         else {
           created = shader;
           setInstance(shader);
+          // Let the first frames paint before the Preloader fades.
+          requestAnimationFrame(() => requestAnimationFrame(markShaderReady));
         }
       })
-      .catch(() => undefined); // no WebGPU: the page's gradient placeholder stays
+      .catch(markShaderReady); // no WebGPU: the page's gradient placeholder stays
     return () => {
       cancelled = true;
       created?.destroy();
@@ -480,6 +496,20 @@ export default function DistantBeacon({ className }: { className?: string }) {
   const solidTop = lerp(layout.top / 2, 0, spread);
   const solidBottom = lerp((layout.bottom + 1) / 2, 1, spread);
 
+  // The text shrinks into the top-left corner as slide 1 leaves, and stays there.
+  // It is centre-aligned, so its centre sits half its width in from the margin.
+  const cornerSize = layout.lineWidthPer100
+    ? Math.min(
+        CORNER.fontSize,
+        (CORNER.maxWidth * layout.aspect * 100) / layout.lineWidthPer100,
+      )
+    : CORNER.fontSize;
+  const cornerWidth = (layout.lineWidthPer100 * cornerSize) / 100; // height units
+  const cornerCenter = {
+    x: (CORNER.margin + cornerWidth / 2) / layout.aspect,
+    y: CORNER.margin + (cornerSize * TEXT.lineHeight) / 2,
+  };
+
   const canvas = useRef<HTMLCanvasElement>(null);
   const shader = useShader(canvas, {
     grid: {
@@ -504,11 +534,13 @@ export default function DistantBeacon({ className }: { className?: string }) {
     },
     text: {
       blendMode: "overlay",
-      // Scrolls up and away with slide 1.
-      center: { x: 0.5, y: TEXT.centerY - slidePos },
+      center: {
+        x: lerp(0.5, cornerCenter.x, spread),
+        y: lerp(TEXT.centerY, cornerCenter.y, spread),
+      },
       fontFamily: TEXT.fontFamily,
       fontWeight: TEXT.fontWeight,
-      fontSize: layout.fontSize,
+      fontSize: lerp(layout.fontSize, cornerSize, spread),
       lineHeight: TEXT.lineHeight,
       width: TEXT.maxWidth,
       text,
