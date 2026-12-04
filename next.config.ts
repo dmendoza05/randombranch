@@ -5,8 +5,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Static export for Cloudflare Workers static assets (see wrangler.jsonc).
+  // cacheComponents / partialPrefetching aren't supported with static export.
+  output: "export",
   turbopack: {
     rules: {
       "*.css": {
