@@ -1,0 +1,2 @@
+# Copy to .dev.vars for `wrangler dev`. In production: npx wrangler secret put UNSPLASH_ACCESS_KEY
+UNSPLASH_ACCESS_KEY=your-unsplash-access-key

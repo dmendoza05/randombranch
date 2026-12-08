@@ -57,6 +57,10 @@ app/
 public/         # Static assets
 ```
 
+## Docs
+
+- [Daily Unsplash photos (cron job)](docs/unsplash-daily-photos.md): where the daily Worker cron lives, what it stores in R2, and how to run it locally.
+
 ## Contact
 
 Built and maintained by Daniel Mendoza · [GitHub](https://github.com/dmendoza05)
