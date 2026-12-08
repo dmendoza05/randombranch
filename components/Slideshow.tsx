@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -17,6 +18,13 @@ const CurrentSlideContext = createContext(0);
 
 /** Index of the slide on screen, for content (like the background) that reacts to it. */
 export const useCurrentSlide = () => useContext(CurrentSlideContext);
+
+const SlideNavContext = createContext<{ next: () => void }>({
+  next: () => {},
+});
+
+/** Slide navigation, for content (like the background's wordmark) that moves slides. */
+export const useSlideNav = () => useContext(SlideNavContext);
 
 /** Minimum time between wheel-driven slide changes, so one flick moves one slide. */
 const WHEEL_COOLDOWN_MS = 800;
@@ -69,6 +77,7 @@ export default function Slideshow({
     [count],
   );
   const prev = useCallback(() => setCurrent((c) => Math.max(0, c - 1)), []);
+  const nav = useMemo(() => ({ next }), [next]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -112,81 +121,99 @@ export default function Slideshow({
 
   return (
     <CurrentSlideContext value={current}>
-      <main
-        className="relative h-dvh w-full overflow-hidden"
-        onWheel={onWheel}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        {background && <div className="absolute inset-0">{background}</div>}
-
-        <div
-          className="pointer-events-none relative h-full w-full transition-transform ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
-          style={{
-            transform: `translateY(-${current * 100}%)`,
-            transitionDuration: `${SLIDE_TRANSITION_MS}ms`,
-          }}
+      <SlideNavContext value={nav}>
+        <main
+          className="relative h-dvh w-full overflow-hidden"
+          onWheel={onWheel}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
         >
-          {slides.map((slide, i) => (
-            <section
-              key={i}
-              className="relative h-full w-full overflow-hidden"
-              aria-roledescription="slide"
-              aria-label={`Slide ${i + 1} of ${count}`}
-              aria-hidden={i !== current}
-              inert={i !== current}
-            >
-              {slide}
-            </section>
-          ))}
-        </div>
+          {background && <div className="absolute inset-0">{background}</div>}
 
-        {/* Indicator: center-right. Always white; the shadow keeps it visible on light photos. */}
-        <nav
-          aria-label="Slides"
-          className="absolute right-4 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-3 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)] sm:right-6"
-        >
-          <button
-            type="button"
-            onClick={prev}
-            disabled={current === 0}
-            aria-label="Previous slide"
-            className={buttonClass}
+          <div
+            className="pointer-events-none relative h-full w-full transition-transform ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
+            style={{
+              transform: `translateY(-${current * 100}%)`,
+              transitionDuration: `${SLIDE_TRANSITION_MS}ms`,
+            }}
           >
-            <Chevron direction="up" />
-          </button>
-          <ol className="flex flex-col items-center gap-2">
-            {slides.map((_, i) => (
-              <li key={i}>
-                <button
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-label={`Go to slide ${i + 1}`}
-                  aria-current={i === current ? "true" : undefined}
-                  className="flex h-6 w-6 items-center justify-center"
-                >
-                  <span
-                    className={`block w-1.5 rounded-full bg-current transition-all duration-300 ${
-                      i === current
-                        ? "h-5 opacity-100"
-                        : "h-1.5 opacity-50 hover:opacity-80"
-                    }`}
-                  />
-                </button>
-              </li>
+            {slides.map((slide, i) => (
+              <section
+                key={i}
+                className="relative h-full w-full overflow-hidden"
+                aria-roledescription="slide"
+                aria-label={`Slide ${i + 1} of ${count}`}
+                aria-hidden={i !== current}
+                inert={i !== current}
+              >
+                {slide}
+              </section>
             ))}
-          </ol>
-          <button
-            type="button"
-            onClick={next}
-            disabled={current === count - 1}
-            aria-label="Next slide"
-            className={buttonClass}
+          </div>
+
+          {/* Indicator: center-right. Always white; the shadow keeps it visible on light photos.
+              On phones and other small or portrait screens, the first slide hides it and
+              shows the down arrow below instead. */}
+          <nav
+            aria-label="Slides"
+            className={`absolute right-4 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-3 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)] sm:right-6 ${
+              current === 0 ? "max-md:hidden portrait:hidden" : ""
+            }`}
           >
-            <Chevron direction="down" />
-          </button>
-        </nav>
-      </main>
+            <button
+              type="button"
+              onClick={prev}
+              disabled={current === 0}
+              aria-label="Previous slide"
+              className={buttonClass}
+            >
+              <Chevron direction="up" />
+            </button>
+            <ol className="flex flex-col items-center gap-2">
+              {slides.map((_, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => goTo(i)}
+                    aria-label={`Go to slide ${i + 1}`}
+                    aria-current={i === current ? "true" : undefined}
+                    className="flex h-6 w-6 items-center justify-center"
+                  >
+                    <span
+                      className={`block w-1.5 rounded-full bg-current transition-all duration-300 ${
+                        i === current
+                          ? "h-5 opacity-100"
+                          : "h-1.5 opacity-50 hover:opacity-80"
+                      }`}
+                    />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <button
+              type="button"
+              onClick={next}
+              disabled={current === count - 1}
+              aria-label="Next slide"
+              className={buttonClass}
+            >
+              <Chevron direction="down" />
+            </button>
+          </nav>
+
+          {/* Small or portrait screens, first slide: one down arrow, bottom center. */}
+          {current === 0 && count > 1 && (
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Next slide"
+              className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-10 hidden -translate-x-1/2 animate-bounce rounded-full bg-black/25 p-3 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)] backdrop-blur-sm transition-colors hover:bg-black/40 motion-reduce:animate-none max-md:flex portrait:flex"
+            >
+              <Chevron direction="down" />
+            </button>
+          )}
+        </main>
+      </SlideNavContext>
     </CurrentSlideContext>
   );
 }

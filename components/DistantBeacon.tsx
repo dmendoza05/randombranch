@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createShader } from "shaders/js";
+import { BackdropImages, useBackdrop } from "./Backdrop";
 import { markShaderReady } from "./preload";
-import { SLIDE_TRANSITION_MS, useCurrentSlide } from "./Slideshow";
+import { SLIDE_TRANSITION_MS, useCurrentSlide, useSlideNav } from "./Slideshow";
 import {
   UNDERSCORE_POSITIONS,
   type UnderscorePosition,
@@ -156,6 +157,7 @@ type Layout = {
   aspect: number; // canvas width / height these measurements are for
   lineWidthPer100: number; // width of the whole text on one line at 100px
   inkLeftPer100: number; // gap before the first glyph's ink (side bearing) at 100px
+  hInkRightPer100: number; // right edge of the last "h"'s ink, from the start, at 100px
   top: number; // ink top, canvas-height UV (0 = top)
   bottom: number; // ink bottom, canvas-height UV
   chars: CharBox[];
@@ -168,6 +170,7 @@ const FALLBACK_LAYOUT: Layout = {
   aspect: 16 / 9,
   lineWidthPer100: 0,
   inkLeftPer100: 0,
+  hInkRightPer100: 0,
   top: 0.4298,
   bottom: 0.5847,
   chars: [],
@@ -265,6 +268,10 @@ function computeLayout(text: string, aspect: number): Layout | null {
     // actualBoundingBoxLeft is how far ink reaches left of the start; negative
     // when the first glyph's ink starts inside its box.
     inkLeftPer100: -ctx.measureText(text).actualBoundingBoxLeft,
+    // The text up to its last "h": its ink ends where that letter's ink does,
+    // wherever the underscore sits.
+    hInkRightPer100: ctx.measureText(text.slice(0, text.lastIndexOf("h") + 1))
+      .actualBoundingBoxRight,
     top: Math.max(0, firstBaseline - first.actualBoundingBoxAscent * f),
     bottom: Math.min(1, lastBaseline + last.actualBoundingBoxDescent * f),
     chars,
@@ -529,10 +536,56 @@ function Todays({
 }
 
 /**
+ * Paint drips under "(es)", in the SVG's units (text at font size 100, baseline
+ * y = 100): x, top, width, length, and when each starts to run after the spray.
+ */
+const DRIPS = [
+  { x: 14, y: 96, w: 3, h: 20, delay: 700 },
+  { x: 50, y: 93, w: 4, h: 30, delay: 1300 },
+  { x: 68, y: 88, w: 5, h: 46, delay: 400 },
+  { x: 86, y: 94, w: 3, h: 16, delay: 1700 },
+  { x: 110, y: 95, w: 4, h: 36, delay: 900 },
+  { x: 124, y: 92, w: 4, h: 22, delay: 1100 },
+  { x: 142, y: 96, w: 3, h: 14, delay: 1500 },
+  { x: 170, y: 97, w: 3, h: 26, delay: 600 },
+];
+
+/**
+ * A color opposite the background: the palette's average color with its hue turned
+ * half way round, saturated and light.
+ */
+function contrastColor(colors: string[]) {
+  const rgb = colors
+    .map(hexToRgb)
+    .reduce((a, c) => a.map((v, i) => v + c[i] / colors.length) as RGB, [
+      0, 0, 0,
+    ] as RGB);
+  const [r, g, b] = rgb.map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let hue = 0;
+  if (max !== min) {
+    const d = max - min;
+    hue =
+      max === r
+        ? ((g - b) / d + 6) % 6
+        : max === g
+          ? (b - r) / d + 2
+          : (r - g) / d + 4;
+    hue *= 60;
+  }
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Always light, so it reads over the corner, a touch paler where the palette
+  // itself is light.
+  const lightness = luminance < 0.45 ? 72 : 80;
+  return `hsl(${Math.round((hue + 180) % 360)} 90% ${lightness}%)`;
+}
+
+/**
  * "(es)" spray-painted after the wordmark on slide 2, so it reads
  * "randombranch(es)". A marker font roughened by SVG noise: ragged edges, a soft
- * overspray haze, speckles, and two drips. Sprays on once "today's" is written
- * (.graffiti in globals.css), in a color from the current palette.
+ * overspray haze, speckles, and paint drips. Sprays on once "today's" is written
+ * (.graffiti in globals.css), in a color opposite the background (contrastColor).
  */
 function Graffiti({
   left,
@@ -540,7 +593,7 @@ function Graffiti({
   fontSize,
   color,
 }: {
-  /** Percent of the canvas width: the wordmark's right edge. */
+  /** Percent of the canvas width: the right edge of the wordmark's "h". */
   left: number;
   /** Percent of the canvas height: the wordmark's vertical centre. */
   top: number;
@@ -562,11 +615,11 @@ function Graffiti({
       }}
     >
       <svg
-        viewBox="0 0 200 150"
+        viewBox="0 0 200 160"
         width="2em"
-        height="1.5em"
+        height="1.6em"
         overflow="visible"
-        className="translate-x-[6%] -translate-y-[55%] -rotate-[6deg] font-[family-name:var(--font-graffiti)]"
+        className="translate-x-[1%] -translate-y-[55%] -rotate-[6deg] font-[family-name:var(--font-graffiti)]"
       >
         <defs>
           <filter id={filter} x="-25%" y="-35%" width="150%" height="190%">
@@ -612,24 +665,20 @@ function Graffiti({
           <text x="0" y="100" fontSize="100">
             (es)
           </text>
-          {/* Drips, under the "e" and the "s". */}
-          <rect
-            className="graffiti-drip"
-            x="68"
-            y="88"
-            width="5"
-            height="38"
-            rx="2.5"
-          />
-          <rect
-            className="graffiti-drip"
-            x="122"
-            y="92"
-            width="4"
-            height="24"
-            rx="2"
-            style={{ animationDelay: "calc(var(--graffiti-delay) + 700ms)" }}
-          />
+          {DRIPS.map((d, i) => (
+            <rect
+              key={i}
+              className="graffiti-drip"
+              x={d.x}
+              y={d.y}
+              width={d.w}
+              height={d.h}
+              rx={d.w / 2}
+              style={{
+                animationDelay: `calc(var(--graffiti-delay) + ${d.delay}ms)`,
+              }}
+            />
+          ))}
         </g>
       </svg>
     </div>
@@ -661,17 +710,15 @@ function Beacon({
   const [overText, setOverText] = useState(false);
   // 0 on slide 1, 1 on slide 2, eased in between (and beyond, for later slides).
   const currentSlide = useCurrentSlide();
+  const backdrop = useBackdrop().photo;
   const slidePos = useSlidePosition(currentSlide);
   const onFirstSlide = slidePos === 0;
+  const { next: nextSlide } = useSlideNav();
 
-  /**
-   * Hovering a letter moves the underscore in front of it; hovering past the last
-   * letter moves it to the end. "In front of" keeps the letter under the pointer
-   * from shifting, so the underscore settles instead of chasing the pointer.
-   */
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!onFirstSlide) return; // the text is off-screen
-    if (layout.text !== text) return; // boxes are for the previous text
+  /** The letter under the pointer, and whether it is past the last letter. */
+  const hitTest = (
+    e: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>,
+  ) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
@@ -682,6 +729,18 @@ function Beacon({
     const last = chars[chars.length - 1];
     const pastEnd =
       !hit && last !== undefined && x >= last.x1 && y >= last.y0 && y < last.y1;
+    return { hit, pastEnd };
+  };
+
+  /**
+   * Hovering a letter moves the underscore in front of it; hovering past the last
+   * letter moves it to the end. "In front of" keeps the letter under the pointer
+   * from shifting, so the underscore settles instead of chasing the pointer.
+   */
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!onFirstSlide) return; // the text is off-screen
+    if (layout.text !== text) return; // boxes are for the previous text
+    const { hit, pastEnd } = hitTest(e);
     setOverText(hit !== undefined);
 
     let next = index;
@@ -692,6 +751,12 @@ function Beacon({
       next = WORD.length;
     }
     if (next !== index) setIndex(next);
+  };
+
+  /** Slide 1: clicking the wordmark moves on to the next slide. */
+  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!onFirstSlide || layout.text !== text) return;
+    if (hitTest(e).hit) nextSlide();
   };
   // Slide 1: solid stops sit halfway between the text's edges and the viewport's
   // edges. Moving to slide 2 they spread to the viewport's top and bottom edges.
@@ -767,9 +832,30 @@ function Beacon({
       className={`relative ${className ?? ""} ${overText && onFirstSlide ? "cursor-pointer" : ""}`}
       onPointerMove={onPointerMove}
       onPointerLeave={() => setOverText(false)}
+      onClick={onClick}
       aria-hidden
     >
       <canvas ref={canvas} className="block h-full w-full" />
+      {/* A slide's backdrop photo covers the shader, so the wordmark is drawn
+          again on top of it, where the shader draws it. */}
+      <BackdropImages visible={currentSlide === 1} />
+      {/* On slide 2 it also takes clicks: each moves the underscore one place on. */}
+      <div
+        className={`absolute whitespace-nowrap text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.45)] transition-opacity duration-1000 ease-out select-none ${
+          backdrop && currentSlide === 1 ? "opacity-100" : "opacity-0"
+        } ${currentSlide === 1 ? "cursor-pointer" : "pointer-events-none"}`}
+        onClick={() => setIndex((index + 1) % (WORD.length + 1))}
+        style={{
+          left: `${(cornerLeft / layout.aspect) * 100}%`,
+          top: `${(cornerCenter.y - (cornerSize * TEXT.lineHeight) / 2) * 100}%`,
+          fontFamily: `"${TEXT.fontFamily}", sans-serif`,
+          fontWeight: TEXT.fontWeight,
+          fontSize: `${cornerSize * 100}dvh`,
+          lineHeight: TEXT.lineHeight,
+        }}
+      >
+        {text}
+      </div>
       {currentSlide === 1 && (
         <Todays
           left={cornerTopLeft.left}
@@ -779,10 +865,15 @@ function Beacon({
       )}
       {currentSlide === 1 && (
         <Graffiti
-          left={cornerTopLeft.left + (cornerWidth / layout.aspect) * 100}
+          // Hugs the right side of the wordmark's last letter, the "h".
+          left={
+            ((cornerLeft + (layout.hInkRightPer100 * cornerSize) / 100) /
+              layout.aspect) *
+            100
+          }
           top={cornerCenter.y * 100}
           fontSize={cornerSize * 0.8 * 100}
-          color={stops[3].color}
+          color={contrastColor(stops.map((s) => s.color))}
         />
       )}
     </div>

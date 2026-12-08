@@ -25,6 +25,13 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Photos aren't draggable (draggable={false} covers Firefox; this covers
+   WebKit, including images inside links). */
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 /* Preloader: terminal-style blinking caret. */
 @keyframes preloader-blink {
   50% {
@@ -83,23 +90,131 @@ body {
   }
 }
 
+/* DailyBranches polaroid layout: each print drops onto the table in turn. The
+   outer element holds its place and tilt; this runs on the print inside it. */
+@keyframes polaroid-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6dvh) scale(1.35) rotate(var(--drop-spin, 0deg));
+    filter: drop-shadow(0 40px 30px rgb(0 0 0 / 0.5));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.polaroid-drop {
+  animation: polaroid-drop 600ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  animation-delay: var(--drop-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid-drop {
+    animation: none;
+  }
+}
+
+/* DailyBranches channel (CRT TV) layout. The tube powers on: a dot stretches to
+   a bright line, the line opens into the picture, and a white flash fades. */
+@keyframes crt-power-on {
+  0% {
+    transform: scale(0.03, 0.004);
+  }
+  35% {
+    transform: scale(1, 0.004);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes crt-flash {
+  0%,
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.crt-power-on {
+  animation: crt-power-on 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.crt-flash {
+  animation: crt-flash 900ms ease-out forwards;
+}
+
+/* The on-screen display shows on each channel change, then fades away like a
+   channel banner; pointing at the screen brings it back. */
+@keyframes osd-fade {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.osd-fade {
+  animation: osd-fade 4s ease-in forwards;
+}
+
+.crt-screen:hover .osd-fade,
+.crt-screen:has(:focus-visible) .osd-fade {
+  animation: none;
+  opacity: 1;
+}
+
+/* Without the shader: plain scanlines over the photo. */
+.crt-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.28) 0 1px,
+    transparent 1px 3px
+  );
+  box-shadow: inset 0 0 12vmin rgb(0 0 0 / 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-power-on,
+  .crt-flash {
+    animation: none;
+  }
+
+  .crt-flash {
+    opacity: 0;
+  }
+
+  .osd-fade {
+    animation: none;
+  }
+}
+
 /* Slide 2's cursive "today's" (DistantBeacon): each letter's outline draws in turn,
    then the letters fill. --i is the letter's index; --script-delay waits for the
-   slide transition. */
+   slide transition. Once the letters are filled the black outline fades away, so
+   only the fill remains. */
 .script-draw tspan {
   fill: transparent;
-  stroke: currentColor;
-  stroke-width: 1.5;
+  stroke: #000;
+  stroke-width: 5;
+  paint-order: stroke;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 600;
   stroke-dashoffset: 600;
   animation:
     script-draw 1.1s ease-in-out forwards,
-    script-fill 0.6s ease-out forwards;
+    script-fill 0.6s ease-out forwards,
+    script-unstroke 0.5s ease-out forwards;
   animation-delay:
     calc(var(--script-delay, 0ms) + var(--i) * 140ms),
-    calc(var(--script-delay, 0ms) + 900ms + var(--i) * 140ms);
+    calc(var(--script-delay, 0ms) + 900ms + var(--i) * 140ms),
+    calc(var(--script-delay, 0ms) + 1300ms + var(--i) * 140ms);
 }
 
 @keyframes script-draw {
@@ -111,6 +226,12 @@ body {
 @keyframes script-fill {
   to {
     fill: currentColor;
+  }
+}
+
+@keyframes script-unstroke {
+  to {
+    stroke-opacity: 0;
   }
 }
 
@@ -183,5 +304,26 @@ body {
   .graffiti-drip {
     animation: none;
     transform: none;
+  }
+}
+
+/* DailyBranches bubbles layout: each bubble bobs gently, out of step with the
+   others (negative delays set in the component). */
+.bubble-float {
+  animation: bubble-float 5s ease-in-out infinite alternate;
+}
+
+@keyframes bubble-float {
+  from {
+    transform: translateY(-4%);
+  }
+  to {
+    transform: translateY(4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-float {
+    animation: none;
   }
 }
