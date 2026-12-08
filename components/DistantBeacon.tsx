@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createShader } from "shaders/js";
 import { markShaderReady } from "./preload";
 import { SLIDE_TRANSITION_MS, useCurrentSlide } from "./Slideshow";
+import {
+  UNDERSCORE_POSITIONS,
+  type UnderscorePosition,
+  underscoreText,
+  useUnderscore,
+  WORD,
+} from "./Underscore";
 
 // "Distant Beacon" — exported from the Shaders editor (saved shader 4753916).
 // Built on the plain JS API (createShader) rather than the React components because
@@ -12,28 +19,26 @@ import { SLIDE_TRANSITION_MS, useCurrentSlide } from "./Slideshow";
 /** Pause the shader after this long without user input; any input resumes it. */
 const IDLE_PAUSE_MS = 15_000;
 
-const WORD = "randombranch";
-
-// One MeshGradient palette per underscore position (index 0 = "_randombranch",
-// index 1 = "r_andombranch", ... index 12 = "randombranch_"). Index 0 is the
+// One MeshGradient palette per underscore position, keyed by the position's value
+// (UNDERSCORE_POSITIONS in ./Underscore, which lists them in order). "dusk" is the
 // original Distant Beacon palette. Hovering a letter moves the underscore in front
 // of it, and the palette blends to the new position's.
 const STOP_POSITIONS = [0, 0.26, 0.52, 0.76, 1];
-const PALETTES: string[][] = [
-  ["#1a0533", "#6d2fd1", "#e04b9e", "#ff8c42", "#ffdf8e"], // 0 dusk (original)
-  ["#031a2e", "#0b4f8a", "#1a9bb5", "#5fd4c4", "#d8fff2"], // 1 ocean
-  ["#0b1f12", "#1f5c34", "#4f9d4a", "#b5d36b", "#f2f5c8"], // 2 forest
-  ["#1f0505", "#7a0f0f", "#d1361f", "#ff8a3d", "#ffe0a3"], // 3 ember
-  ["#050a24", "#1b2f8f", "#2fb6a8", "#8ef08a", "#e8ffd1"], // 4 aurora
-  ["#2a0a2e", "#a3277a", "#ff5fa2", "#ffb0c8", "#fff0f5"], // 5 candy
-  ["#2b1a00", "#b85c00", "#ffa600", "#ffd84a", "#fffbd1"], // 6 citrus
-  ["#12001f", "#4b0f8a", "#8a3ff0", "#c79bff", "#f0e6ff"], // 7 grape
-  ["#2a1414", "#8a4a4a", "#d68b7a", "#f2c2a8", "#fff1e8"], // 8 rose gold
-  ["#000814", "#001d3d", "#003566", "#00b4d8", "#ffd60a"], // 9 electric
-  ["#0d1b2a", "#3a506b", "#e07a5f", "#f2cc8f", "#f4f1de"], // 10 sunset sea
-  ["#1a0a14", "#6a0f49", "#c2185b", "#4dd0a1", "#e0fff4"], // 11 berry mint
-  ["#0a0a0a", "#2e3440", "#5e81ac", "#a3be8c", "#eceff4"], // 12 steel
-];
+const PALETTES: Record<UnderscorePosition, string[]> = {
+  dusk: ["#1a0533", "#6d2fd1", "#e04b9e", "#ff8c42", "#ffdf8e"], // 0 (original)
+  ocean: ["#031a2e", "#0b4f8a", "#1a9bb5", "#5fd4c4", "#d8fff2"], // 1
+  forest: ["#0b1f12", "#1f5c34", "#4f9d4a", "#b5d36b", "#f2f5c8"], // 2
+  ember: ["#1f0505", "#7a0f0f", "#d1361f", "#ff8a3d", "#ffe0a3"], // 3
+  aurora: ["#050a24", "#1b2f8f", "#2fb6a8", "#8ef08a", "#e8ffd1"], // 4
+  candy: ["#2a0a2e", "#a3277a", "#ff5fa2", "#ffb0c8", "#fff0f5"], // 5
+  citrus: ["#2b1a00", "#b85c00", "#ffa600", "#ffd84a", "#fffbd1"], // 6
+  grape: ["#12001f", "#4b0f8a", "#8a3ff0", "#c79bff", "#f0e6ff"], // 7
+  "rose-gold": ["#2a1414", "#8a4a4a", "#d68b7a", "#f2c2a8", "#fff1e8"], // 8
+  electric: ["#000814", "#001d3d", "#003566", "#00b4d8", "#ffd60a"], // 9
+  "sunset-sea": ["#0d1b2a", "#3a506b", "#e07a5f", "#f2cc8f", "#f4f1de"], // 10
+  "berry-mint": ["#1a0a14", "#6a0f49", "#c2185b", "#4dd0a1", "#e0fff4"], // 11
+  steel: ["#0a0a0a", "#2e3440", "#5e81ac", "#a3be8c", "#eceff4"], // 12
+};
 
 // How long the MeshGradient palette and the TriangularGrid rotation take to change.
 const PALETTE_TRANSITION_MS = 700;
@@ -48,7 +53,8 @@ const hexToRgb = (hex: string): RGB => {
 const rgbToHex = (rgb: RGB) =>
   "#" + rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
 
-const PALETTES_RGB = PALETTES.map((colors) => colors.map(hexToRgb));
+/** Indexed by underscore position. */
+const PALETTES_RGB = UNDERSCORE_POSITIONS.map((p) => PALETTES[p].map(hexToRgb));
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -119,11 +125,6 @@ function useGridRotation(index: number) {
   return ((angle % 360) + 360) % 360;
 }
 
-/** Picks a random underscore position (0..WORD.length) once per page load. */
-function pickIndex() {
-  return Math.floor(Math.random() * (WORD.length + 1));
-}
-
 const TEXT = {
   fontFamily: "Koulen",
   fontWeight: 400,
@@ -154,6 +155,7 @@ type Layout = {
   fontSize: number; // fraction of canvas height
   aspect: number; // canvas width / height these measurements are for
   lineWidthPer100: number; // width of the whole text on one line at 100px
+  inkLeftPer100: number; // gap before the first glyph's ink (side bearing) at 100px
   top: number; // ink top, canvas-height UV (0 = top)
   bottom: number; // ink bottom, canvas-height UV
   chars: CharBox[];
@@ -165,6 +167,7 @@ const FALLBACK_LAYOUT: Layout = {
   fontSize: TEXT.maxFontSize,
   aspect: 16 / 9,
   lineWidthPer100: 0,
+  inkLeftPer100: 0,
   top: 0.4298,
   bottom: 0.5847,
   chars: [],
@@ -259,34 +262,55 @@ function computeLayout(text: string, aspect: number): Layout | null {
     fontSize,
     aspect,
     lineWidthPer100: widthPer100(text),
+    // actualBoundingBoxLeft is how far ink reaches left of the start; negative
+    // when the first glyph's ink starts inside its box.
+    inkLeftPer100: -ctx.measureText(text).actualBoundingBoxLeft,
     top: Math.max(0, firstBaseline - first.actualBoundingBoxAscent * f),
     bottom: Math.min(1, lastBaseline + last.actualBoundingBoxDescent * f),
     chars,
   };
 }
 
+/**
+ * True once the wordmark's own font has loaded. document.fonts.load() alone isn't
+ * enough: until the Text layer adds Koulen's stylesheet, no face matches, so it
+ * resolves at once and the canvas would measure a fallback font instead.
+ */
+function wordmarkFontLoaded() {
+  let loaded = false;
+  document.fonts.forEach((face) => {
+    if (
+      face.family.replace(/["']/g, "") === TEXT.fontFamily &&
+      face.status === "loaded"
+    ) {
+      loaded = true;
+    }
+  });
+  return loaded;
+}
+
 function useTextLayout(text: string): Layout {
   const [layout, setLayout] = useState<Layout>(FALLBACK_LAYOUT);
   useEffect(() => {
     let cancelled = false;
-    let fontReady = false;
     const update = () => {
-      if (cancelled || !fontReady) return;
+      // Measuring with a fallback font puts the corner wordmark off its margin.
+      if (cancelled || !wordmarkFontLoaded()) return;
       // The shader fills the viewport, so the canvas aspect is the viewport's.
       const next = computeLayout(text, window.innerWidth / window.innerHeight);
       if (next) setLayout(next);
     };
-    // The Text layer loads the Google font itself; wait for it before measuring.
+    // The Text layer loads the Google font itself: measure once it has, which may
+    // be after this runs (loadingdone), or already (load()).
     document.fonts
       .load(`${TEXT.fontWeight} 100px "${TEXT.fontFamily}"`)
       .catch(() => undefined)
-      .then(() => {
-        fontReady = true;
-        update();
-      });
+      .then(update);
+    document.fonts.addEventListener("loadingdone", update);
     window.addEventListener("resize", update);
     return () => {
       cancelled = true;
+      document.fonts.removeEventListener("loadingdone", update);
       window.removeEventListener("resize", update);
     };
   }, [text]);
@@ -448,17 +472,196 @@ function useIdlePause(shader: ShaderInstance | null) {
   }, [shader]);
 }
 
+const TODAYS = "today\u2019s";
+
+/**
+ * "today's" in cursive, floating off the top-left corner of the wordmark on
+ * slide 2. Mounted each time slide 2 comes up, so it writes itself out again: each
+ * letter's outline is drawn, one after another, then filled (.script-draw in
+ * globals.css). Decorative: slide 2's heading already says "Today's branches".
+ */
+function Todays({
+  left,
+  top,
+  fontSize,
+}: {
+  /** Percent of the canvas width. */
+  left: number;
+  /** Percent of the canvas height. */
+  top: number;
+  /** Percent of the canvas height. */
+  fontSize: number;
+}) {
+  return (
+    <div
+      className="script-float pointer-events-none absolute text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.45)]"
+      style={{
+        left: `${left}%`,
+        top: `${top}%`,
+        fontSize: `${fontSize}dvh`,
+        // Waits for the slide transition (and the wordmark) to settle.
+        ["--script-delay" as string]: `${SLIDE_TRANSITION_MS}ms`,
+      }}
+    >
+      <svg
+        viewBox="0 0 330 140"
+        width="3.3em"
+        height="1.4em"
+        overflow="visible"
+        className="-translate-x-[12%] -translate-y-[45%] -rotate-[8deg] font-[family-name:var(--font-script)]"
+      >
+        <text
+          x="0"
+          y="100"
+          fontSize="100"
+          fontWeight="600"
+          className="script-draw"
+        >
+          {[...TODAYS].map((ch, i) => (
+            <tspan key={i} style={{ ["--i" as string]: i }}>
+              {ch}
+            </tspan>
+          ))}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * "(es)" spray-painted after the wordmark on slide 2, so it reads
+ * "randombranch(es)". A marker font roughened by SVG noise: ragged edges, a soft
+ * overspray haze, speckles, and two drips. Sprays on once "today's" is written
+ * (.graffiti in globals.css), in a color from the current palette.
+ */
+function Graffiti({
+  left,
+  top,
+  fontSize,
+  color,
+}: {
+  /** Percent of the canvas width: the wordmark's right edge. */
+  left: number;
+  /** Percent of the canvas height: the wordmark's vertical centre. */
+  top: number;
+  /** Percent of the canvas height. */
+  fontSize: number;
+  color: string;
+}) {
+  const id = useId();
+  const filter = `spray-${id.replace(/:/g, "")}`;
+  return (
+    <div
+      className="graffiti pointer-events-none absolute"
+      style={{
+        left: `${left}%`,
+        top: `${top}%`,
+        fontSize: `${fontSize}dvh`,
+        color,
+        ["--graffiti-delay" as string]: `${SLIDE_TRANSITION_MS + 2200}ms`,
+      }}
+    >
+      <svg
+        viewBox="0 0 200 150"
+        width="2em"
+        height="1.5em"
+        overflow="visible"
+        className="translate-x-[6%] -translate-y-[55%] -rotate-[6deg] font-[family-name:var(--font-graffiti)]"
+      >
+        <defs>
+          <filter id={filter} x="-25%" y="-35%" width="150%" height="190%">
+            {/* Ragged edges. */}
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.8"
+              numOctaves="2"
+              seed="4"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="5"
+              result="rough"
+            />
+            {/* Overspray: a wide haze around the strokes... */}
+            <feGaussianBlur in="rough" stdDeviation="5" result="haze" />
+            {/* ...and speckles: the haze kept only where fine noise peaks. */}
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="1.6"
+              numOctaves="1"
+              seed="9"
+              result="grain"
+            />
+            <feComponentTransfer in="grain" result="dots">
+              <feFuncA type="discrete" tableValues="0 0 0 0 0 0 1 1" />
+            </feComponentTransfer>
+            <feComposite in="haze" in2="dots" operator="in" result="specks" />
+            <feComponentTransfer in="haze" result="glow">
+              <feFuncA type="linear" slope="0.35" />
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode in="glow" />
+              <feMergeNode in="specks" />
+              <feMergeNode in="rough" />
+            </feMerge>
+          </filter>
+        </defs>
+        <g filter={`url(#${filter})`} fill="currentColor">
+          <text x="0" y="100" fontSize="100">
+            (es)
+          </text>
+          {/* Drips, under the "e" and the "s". */}
+          <rect
+            className="graffiti-drip"
+            x="68"
+            y="88"
+            width="5"
+            height="38"
+            rx="2.5"
+          />
+          <rect
+            className="graffiti-drip"
+            x="122"
+            y="92"
+            width="4"
+            height="24"
+            rx="2"
+            style={{ animationDelay: "calc(var(--graffiti-delay) + 700ms)" }}
+          />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 export default function DistantBeacon({ className }: { className?: string }) {
-  // Underscore position. Starts random (this component only renders in the browser,
-  // ssr: false) and then follows the pointer.
-  const [index, setIndex] = useState(pickIndex);
-  const text = `${WORD.slice(0, index)}_${WORD.slice(index)}`;
+  // The underscore position lives in UnderscoreProvider, so the rest of the app can
+  // check it. It is picked at random once the page hydrates; wait for that.
+  const { index, setIndex } = useUnderscore();
+  if (index === null) return <div className={className} aria-hidden />;
+  return <Beacon className={className} index={index} setIndex={setIndex} />;
+}
+
+function Beacon({
+  className,
+  index,
+  setIndex,
+}: {
+  className?: string;
+  /** Underscore position, 0..WORD.length. */
+  index: number;
+  setIndex: (index: number) => void;
+}) {
+  const text = underscoreText(index);
   const layout = useTextLayout(text);
   const stops = usePaletteTransition(index);
   const gridRotation = useGridRotation(index);
   const [overText, setOverText] = useState(false);
   // 0 on slide 1, 1 on slide 2, eased in between (and beyond, for later slides).
-  const slidePos = useSlidePosition(useCurrentSlide());
+  const currentSlide = useCurrentSlide();
+  const slidePos = useSlidePosition(currentSlide);
   const onFirstSlide = slidePos === 0;
 
   /**
@@ -505,9 +708,19 @@ export default function DistantBeacon({ className }: { className?: string }) {
       )
     : CORNER.fontSize;
   const cornerWidth = (layout.lineWidthPer100 * cornerSize) / 100; // height units
+  // Where the text box starts, so the first glyph's ink (not its box) sits on the
+  // margin, in line with slide 2's content (DailyBranches' left padding).
+  const cornerLeft = CORNER.margin - (layout.inkLeftPer100 * cornerSize) / 100;
   const cornerCenter = {
-    x: (CORNER.margin + cornerWidth / 2) / layout.aspect,
+    x: (cornerLeft + cornerWidth / 2) / layout.aspect,
     y: CORNER.margin + (cornerSize * TEXT.lineHeight) / 2,
+  };
+
+  // Top-left corner of the wordmark once it sits in the corner, as percentages of
+  // the canvas, for the "today's" that floats there on slide 2.
+  const cornerTopLeft = {
+    left: (CORNER.margin / layout.aspect) * 100, // the ink's left edge
+    top: CORNER.margin * 100,
   };
 
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -551,12 +764,27 @@ export default function DistantBeacon({ className }: { className?: string }) {
 
   return (
     <div
-      className={`${className ?? ""} ${overText && onFirstSlide ? "cursor-pointer" : ""}`}
+      className={`relative ${className ?? ""} ${overText && onFirstSlide ? "cursor-pointer" : ""}`}
       onPointerMove={onPointerMove}
       onPointerLeave={() => setOverText(false)}
       aria-hidden
     >
       <canvas ref={canvas} className="block h-full w-full" />
+      {currentSlide === 1 && (
+        <Todays
+          left={cornerTopLeft.left}
+          top={cornerTopLeft.top}
+          fontSize={cornerSize * 0.65 * 100}
+        />
+      )}
+      {currentSlide === 1 && (
+        <Graffiti
+          left={cornerTopLeft.left + (cornerWidth / layout.aspect) * 100}
+          top={cornerCenter.y * 100}
+          fontSize={cornerSize * 0.8 * 100}
+          color={stops[3].color}
+        />
+      )}
     </div>
   );
 }

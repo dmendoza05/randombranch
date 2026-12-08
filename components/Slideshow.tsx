@@ -141,10 +141,10 @@ export default function Slideshow({
           ))}
         </div>
 
-        {/* Indicator: center-right. Difference blending keeps it visible on any slide. */}
+        {/* Indicator: center-right. Always white; the shadow keeps it visible on light photos. */}
         <nav
           aria-label="Slides"
-          className="absolute right-4 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-3 text-white mix-blend-difference sm:right-6"
+          className="absolute right-4 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-3 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)] sm:right-6"
         >
           <button
             type="button"

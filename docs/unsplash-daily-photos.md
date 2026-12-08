@@ -1,7 +1,8 @@
 # Daily Unsplash photos (cron job)
 
-Once a day the Cloudflare Worker fetches a few random photos from the Unsplash API
-and saves their URLs and credits to R2. The site then reads that list as a static
+Once a day the Cloudflare Worker fetches 10 random, free-to-use photos of branches
+from the Unsplash API and saves their URLs and credits to R2. Slide 2 of the home
+page (`components/DailyBranches.tsx`) shows them. The site then reads that list as a static
 JSON file. The Unsplash access key stays on Cloudflare and never reaches the browser.
 
 ```
@@ -23,7 +24,7 @@ no separate server, and it runs whether or not your machine is on. It has three 
 | ---- | ---- | ------------ |
 | Schedule | `wrangler.jsonc` → `triggers.crons` | `"0 8 * * *"`: every day at 08:00 **UTC**. Registered with Cloudflare on `npm run deploy`. |
 | Entry point | `worker/index.ts` → `scheduled()` | Cloudflare calls this on schedule, the way it calls `fetch()` for a request. |
-| Work | `worker/unsplash.ts` → `refreshDailyPhotos()` | Calls Unsplash, writes the list to R2. |
+| Work | `worker/unsplash.ts` → `refreshDailyPhotos()` | Calls Unsplash, writes the list to R2, reports the photos as used. |
 
 To change the time or frequency, edit the cron expression and redeploy. Cron
 times are always UTC.
@@ -31,16 +32,33 @@ times are always UTC.
 In the Cloudflare dashboard: **Workers & Pages → randombranch → Settings → Triggers**
 shows the schedule, and the Worker's logs show each run and whether it succeeded.
 
+## Which photos
+
+- **Query:** a different branch-themed term each day from `TERMS` in
+  `worker/unsplash.ts` ("bare branches", "frosted branches", "olive branch", ...).
+  `termForDay()` walks the list in a fixed scrambled order (index = day × 7 mod 30),
+  so each term comes up once every 30 days. Add or edit terms freely; keep the
+  stride coprime with the list's length so every term is reached.
+- **Randomness:** `/photos/random?query=…&count=30` returns a random draw from every
+  match. The Worker shuffles those 30 and keeps the first 10 free ones, so a re-run
+  on the same day gives a different set. Each request also carries a random `sig`,
+  which Unsplash ignores, so no cache can return an earlier draw.
+- **Free to use:** only photos under the Unsplash License. Unsplash+ (premium, served
+  from `plus.unsplash.com`) and sponsored photos are dropped (`isFree()`).
+- **Top-up:** if the day's term yields fewer than 10 free photos, the rest come from
+  "tree branch".
+- **Orientation:** any. The slide crops each photo to fill its tile.
+- `content_filter=high` keeps results safe for work.
+
 ## What gets stored
 
-Both files live in the `randombranch-images` R2 bucket (binding `IMAGES`):
+One file in the `randombranch-images` R2 bucket (binding `IMAGES`):
 
-| R2 key | Served? | Contents |
-| ------ | ------- | -------- |
-| `unsplash/daily.json` | Yes, at `/images/unsplash/daily.json` (`Cache-Control: public, max-age=900`) | `{ date, photos: DailyPhoto[] }` (type in `worker/unsplash.ts`) |
-| `_private/unsplash-daily.json` | No: the router returns 404 for anything under `_private/` | The same list plus each photo's Unsplash `download_location` |
+| R2 key | Served at | Contents |
+| ------ | --------- | -------- |
+| `unsplash/daily.json` | `/images/unsplash/daily.json` (`Cache-Control: public, max-age=900`) | `{ date, query, photos: DailyPhoto[] }` (type in `worker/unsplash.ts`) |
 
-Each run overwrites both files. If the Unsplash call fails, the run throws an
+Each run overwrites it. If the Unsplash call fails, the run throws an
 error before writing anything, so the previous day's list stays in place.
 
 Only URLs and metadata are stored, never the image files. Unsplash's API terms
@@ -49,13 +67,14 @@ parameters, for example `${photo.url}&w=1600&q=80&fm=auto`.
 
 ## Showing a photo (Unsplash requirements)
 
-When the frontend displays a photo it must:
-
-1. **Credit the photographer** with links to `photo.authorUrl` and Unsplash
-   (`photo.photoUrl`). Both already include the required `utm_` parameters.
-2. **Report the photo as shown** by sending `POST /images/unsplash/track/<photo.id>`.
-   The Worker forwards it to Unsplash's `download_location` with the secret key.
-   It only accepts IDs in today's list; anything else returns 404.
+1. **Hotlink:** load `photo.url` from Unsplash's CDN (resize with `w`, `q`, `fm`;
+   keep its other parameters).
+2. **Credit the photographer** with links to `photo.authorUrl` and Unsplash.
+   `photo.photoUrl` and `photo.authorUrl` already include the required `utm_`
+   parameters. `DailyBranches` shows the credit on hover, and always on touch screens.
+3. **Report use:** the cron job calls each photo's `download_location` once when it
+   picks the day's photos, since the site then uses them all day. The browser doesn't
+   report anything, so visitors don't spend the API's hourly limit.
 
 ## Setup
 
@@ -92,6 +111,7 @@ Local runs write to Wrangler's local R2 copy (`.wrangler/state`), not the real b
 
 ## Limits
 
-The free (demo) Unsplash tier allows 50 requests per hour. This feature uses one
-request per day for the list, plus one per tracked view. Unsplash's production
+The free (demo) Unsplash tier allows 50 requests per hour. A run uses at most 2
+requests for the list (one if the day's term has 10 free photos) plus 10 download
+reports, and visitors use none. Unsplash's production
 tier raises the limit if the site gets more traffic than that.

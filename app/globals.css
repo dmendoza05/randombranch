@@ -41,3 +41,147 @@ body {
     animation: none;
   }
 }
+
+/* DailyBranches conveyor layout: each lane's track holds its photos twice, so
+   moving it by half its length loops without a seam. Lanes are columns moving
+   vertically on wide screens and rows moving sideways on tall ones. */
+@keyframes conveyor-x {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes conveyor-y {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.conveyor {
+  animation: conveyor-x var(--conveyor-duration, 60s) linear infinite;
+}
+
+@media (orientation: landscape) {
+  .conveyor {
+    animation-name: conveyor-y;
+  }
+}
+
+.conveyor-reverse {
+  animation-direction: reverse;
+}
+
+/* Hold still while a photo is pointed at or focused, so it can be clicked. */
+.conveyor-lane:hover .conveyor,
+.conveyor-lane:focus-within .conveyor {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conveyor {
+    animation: none;
+  }
+}
+
+/* Slide 2's cursive "today's" (DistantBeacon): each letter's outline draws in turn,
+   then the letters fill. --i is the letter's index; --script-delay waits for the
+   slide transition. */
+.script-draw tspan {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation:
+    script-draw 1.1s ease-in-out forwards,
+    script-fill 0.6s ease-out forwards;
+  animation-delay:
+    calc(var(--script-delay, 0ms) + var(--i) * 140ms),
+    calc(var(--script-delay, 0ms) + 900ms + var(--i) * 140ms);
+}
+
+@keyframes script-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes script-fill {
+  to {
+    fill: currentColor;
+  }
+}
+
+/* A slow bob once it's written. */
+.script-float {
+  animation: script-float 4s ease-in-out 2.5s infinite alternate;
+}
+
+@keyframes script-float {
+  to {
+    transform: translateY(-0.12em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .script-draw tspan {
+    animation: none;
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .script-float {
+    animation: none;
+  }
+}
+
+/* Slide 2's spray-painted "(es)" (DistantBeacon): sprays on from a blurry
+   overspray, then the drips run. --graffiti-delay waits for "today's". */
+.graffiti {
+  opacity: 0;
+  animation: graffiti-spray 0.7s ease-out var(--graffiti-delay, 0ms) forwards;
+}
+
+@keyframes graffiti-spray {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(1.08);
+  }
+  60% {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+.graffiti-drip {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: graffiti-drip 2.4s cubic-bezier(0.3, 0, 0.2, 1)
+    calc(var(--graffiti-delay, 0ms) + 400ms) forwards;
+}
+
+@keyframes graffiti-drip {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graffiti {
+    animation: none;
+    opacity: 1;
+  }
+
+  .graffiti-drip {
+    animation: none;
+    transform: none;
+  }
+}
