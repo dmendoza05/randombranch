@@ -14,7 +14,8 @@ import Grid from "./layouts/Grid";
 import Masonry from "./layouts/Masonry";
 import Polaroids from "./layouts/Polaroids";
 import { DAILY_URL, type DailyPhotos, PLACEHOLDERS } from "./photos";
-import { GRID, UnsplashCredit } from "./Tile";
+import { UnsplashCredit } from "./Credit";
+import { GRID } from "./Tile";
 
 /**
  * How the slide lays out the photos, chosen by the wordmark's underscore position

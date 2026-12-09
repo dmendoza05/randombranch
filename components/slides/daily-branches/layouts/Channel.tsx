@@ -3,7 +3,7 @@
 import type { ShaderInstance } from "shaders/js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DailyPhoto, sized } from "../photos";
-import { UnsplashCredit } from "../Tile";
+import { PhotoCredit, UnsplashCredit } from "../Credit";
 import "./Channel.css";
 
 /** Width the TV loads each photo at (the shader samples it; Unsplash resizes it). */
@@ -477,23 +477,11 @@ export default function Channel({ photos }: { photos: DailyPhoto[] }) {
           className="min-w-0 truncate text-center font-mono text-xs text-white/80 drop-shadow sm:text-sm"
           aria-live="polite"
         >
-          <a
-            href={photo.photoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
-          >
-            Photo
-          </a>{" "}
-          by{" "}
-          <a
-            href={photo.authorUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
-          >
-            {photo.author}
-          </a>
+          <PhotoCredit
+            photo={photo}
+            linkPhoto
+            linkClassName="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
+          />
         </p>
         {channelButton(1)}
       </div>

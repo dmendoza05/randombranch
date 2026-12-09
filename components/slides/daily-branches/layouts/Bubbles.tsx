@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type DailyPhoto, sized, WIDTHS, BACKDROP_WIDTHS } from "../photos";
-import { UnsplashCredit } from "../Tile";
+import { PhotoCredit, UnsplashCredit } from "../Credit";
 import { useBackdrop } from "@/components/slideshow/Backdrop";
 import "./Bubbles.css";
 
@@ -13,7 +13,7 @@ const BUBBLE_SHEEN = [
 ].join(", ");
 
 /**
- * Layout 4: a row of bubbles (wrapping on narrow screens), each a whole photo
+ * Layout 4: a row of bubbles (a grid of five per row below md, sitting low), each a whole photo
  * squeezed to fit its circle. Hovering or focusing a bubble fills the slide's
  * background with its photo; clicking one keeps it there until it's clicked again.
  * The photo on show carries its credit.
@@ -44,7 +44,7 @@ export default function Bubbles({ photos }: { photos: DailyPhoto[] }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ul
-        className="flex min-h-0 flex-1 flex-wrap content-end items-center justify-center gap-3 pb-[6dvh] sm:gap-4"
+        className="grid min-h-0 flex-1 grid-cols-[repeat(5,auto)] content-end items-center justify-center gap-2 pb-[2dvh] sm:gap-3 md:flex md:flex-wrap md:gap-4 md:pb-[6dvh]"
         onPointerLeave={() => setHovered(null)}
       >
         {photos.map((photo, i) => (
@@ -65,7 +65,7 @@ export default function Bubbles({ photos }: { photos: DailyPhoto[] }) {
               onClick={() =>
                 setSelected((s) => (s === photo.id ? null : photo.id))
               }
-              className={`pointer-events-auto relative block aspect-square w-[16vw] overflow-hidden rounded-full shadow-xl ring-white/50 transition duration-300 ease-out hover:scale-110 focus-visible:scale-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none sm:w-[11vw] md:w-[min(6vw,15dvh)] ${
+              className={`pointer-events-auto relative block aspect-square w-[12vw] overflow-hidden rounded-full shadow-xl ring-white/50 transition duration-300 ease-out hover:scale-110 focus-visible:scale-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none sm:w-[9vw] md:w-[min(6vw,15dvh)] ${
                 selected === photo.id ? "scale-110 ring-2" : "ring-1"
               }`}
               style={photo.color ? { backgroundColor: photo.color } : undefined}
@@ -78,7 +78,7 @@ export default function Bubbles({ photos }: { photos: DailyPhoto[] }) {
                 srcSet={WIDTHS.slice(0, 2)
                   .map((w) => `${sized(photo.url, w)} ${w}w`)
                   .join(", ")}
-                sizes="(min-width: 768px) 6vw, 16vw"
+                sizes="(min-width: 768px) 6vw, 12vw"
                 alt=""
                 className="h-full w-full object-fill"
               />
@@ -101,25 +101,11 @@ export default function Bubbles({ photos }: { photos: DailyPhoto[] }) {
           aria-live="polite"
         >
           {active ? (
-            <>
-              <a
-                href={active.photoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
-              >
-                Photo
-              </a>{" "}
-              by{" "}
-              <a
-                href={active.authorUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
-              >
-                {active.author}
-              </a>
-            </>
+            <PhotoCredit
+              photo={active}
+              linkPhoto
+              linkClassName="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
+            />
           ) : (
             "\u00a0"
           )}

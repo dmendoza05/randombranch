@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DailyPhoto, sized, BACKDROP_WIDTHS } from "../photos";
-import { UnsplashCredit } from "../Tile";
+import { PhotoCredit, UnsplashCredit } from "../Credit";
 import { clamp, DRAG_THRESHOLD, useSize } from "../util";
 
 /** Strips the frame is cut into while one photo turns into the next. */
@@ -179,25 +179,11 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
 
   /** "Photo by <photographer>", linked: the required credit for the photo on show. */
   const photoCredit = (
-    <>
-      <a
-        href={current.photoUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
-      >
-        Photo
-      </a>{" "}
-      by{" "}
-      <a
-        href={current.authorUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
-      >
-        {current.author}
-      </a>
-    </>
+    <PhotoCredit
+      photo={current}
+      linkPhoto
+      linkClassName="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
+    />
   );
 
   /** A previous (-1) or next (1) button; `className` places and shows it. */

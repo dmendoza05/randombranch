@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { type DailyPhoto, sized, UNSPLASH_URL, WIDTHS } from "./photos";
+import { PhotoCredit } from "./Credit";
+import { type DailyPhoto, sized, WIDTHS } from "./photos";
 
 /** The grid layout's list, also used for the loading placeholders. */
 export const GRID =
@@ -66,37 +67,8 @@ export function Tile({
       <figcaption
         className={`pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-xs text-white transition-opacity ${CREDIT_CLASS[credit]}`}
       >
-        <a
-          href={photo.authorUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="pointer-events-auto font-medium underline-offset-2 hover:underline"
-        >
-          {photo.author}
-        </a>
-        <span className="text-white/70"> on </span>
-        <a
-          href={UNSPLASH_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="pointer-events-auto underline-offset-2 hover:underline"
-        >
-          Unsplash
-        </a>
+        <PhotoCredit photo={photo} />
       </figcaption>
     </figure>
-  );
-}
-
-export function UnsplashCredit() {
-  return (
-    <a
-      href={UNSPLASH_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="pointer-events-auto shrink-0 font-mono text-white/70 underline-offset-2 hover:text-white hover:underline"
-    >
-      Photos from Unsplash
-    </a>
   );
 }

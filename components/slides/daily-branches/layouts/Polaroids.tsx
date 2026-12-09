@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type DailyPhoto, sized, WIDTHS } from "../photos";
 import { clamp, DRAG_THRESHOLD, useSize } from "../util";
+import { PhotoCredit } from "../Credit";
 import "./Polaroids.css";
 
 /** A seeded random number generator (mulberry32), so a scatter can be repeated. */
@@ -369,16 +370,12 @@ export default function Polaroids({ photos, date }: { photos: DailyPhoto[]; date
                         >
                           View on Unsplash →
                         </a>
-                        <a
-                          href={photo.authorUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          draggable={false}
-                          onClick={(e) => e.stopPropagation()}
-                          className="underline-offset-2 hover:underline"
-                        >
-                          More by {photo.author}
-                        </a>
+                        <p onClick={(e) => e.stopPropagation()}>
+                          <PhotoCredit
+                            photo={photo}
+                            linkClassName="underline-offset-2 hover:underline"
+                          />
+                        </p>
                       </div>
                     </div>
                   </div>
