@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { WAITS_FOR_SHADER } from "./preload";
+import { WAITS_FOR_SHADER } from "@/components/preload";
 
 // Load the WebGPU shader only in the browser, after the page's text has painted.
 const DistantBeacon = dynamic(() => import("./DistantBeacon"), { ssr: false });

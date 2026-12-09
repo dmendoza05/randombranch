@@ -18,13 +18,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Cursive, for the hand-drawn "today's" on slide 2 (DistantBeacon).
+// Cursive, for the hand-drawn "today's" on the daily-branches slide (components/slides/daily-branches/Flair.tsx).
 const script = Dancing_Script({
   variable: "--font-script",
   subsets: ["latin"],
 });
 
-// Marker, for the spray-painted "(es)" on slide 2 (DistantBeacon).
+// Marker, for the spray-painted "(es)" on the daily-branches slide (components/slides/daily-branches/Flair.tsx).
 const graffiti = Permanent_Marker({
   variable: "--font-graffiti",
   weight: "400",

@@ -1,0 +1,40 @@
+/* DailyBranches conveyor layout: each lane's track holds its photos twice, so
+   moving it by half its length loops without a seam. Lanes are columns moving
+   vertically on wide screens and rows moving sideways on tall ones. */
+@keyframes conveyor-x {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes conveyor-y {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.conveyor {
+  animation: conveyor-x var(--conveyor-duration, 60s) linear infinite;
+}
+
+@media (orientation: landscape) {
+  .conveyor {
+    animation-name: conveyor-y;
+  }
+}
+
+.conveyor-reverse {
+  animation-direction: reverse;
+}
+
+/* Hold still while a photo is pointed at or focused, so it can be clicked. */
+.conveyor-lane:hover .conveyor,
+.conveyor-lane:focus-within .conveyor {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conveyor {
+    animation: none;
+  }
+}

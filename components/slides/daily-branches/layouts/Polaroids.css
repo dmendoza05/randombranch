@@ -1,0 +1,24 @@
+/* DailyBranches polaroid layout: each print drops onto the table in turn. The
+   outer element holds its place and tilt; this runs on the print inside it. */
+@keyframes polaroid-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6dvh) scale(1.35) rotate(var(--drop-spin, 0deg));
+    filter: drop-shadow(0 40px 30px rgb(0 0 0 / 0.5));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.polaroid-drop {
+  animation: polaroid-drop 600ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  animation-delay: var(--drop-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid-drop {
+    animation: none;
+  }
+}

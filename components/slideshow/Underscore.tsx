@@ -11,7 +11,7 @@ export const WORD = "randombranch";
 /**
  * One value per underscore position, in order: index 0 = "_randombranch",
  * index 1 = "r_andombranch", ... index 12 = "randombranch_". Named after the
- * position's palette in DistantBeacon. Keep exactly WORD.length + 1 entries.
+ * position's palette in components/beacon/palette.ts. Keep exactly WORD.length + 1 entries.
  */
 export const UNDERSCORE_POSITIONS = [
   "dusk",

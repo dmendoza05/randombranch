@@ -1,0 +1,20 @@
+/* DailyBranches bubbles layout: each bubble bobs gently, out of step with the
+   others (negative delays set in the component). */
+.bubble-float {
+  animation: bubble-float 5s ease-in-out infinite alternate;
+}
+
+@keyframes bubble-float {
+  from {
+    transform: translateY(-4%);
+  }
+  to {
+    transform: translateY(4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-float {
+    animation: none;
+  }
+}
