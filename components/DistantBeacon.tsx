@@ -163,18 +163,39 @@ type Layout = {
   chars: CharBox[];
 };
 
-// The design's layout, used until the font is loaded and measured.
-const FALLBACK_LAYOUT: Layout = {
-  text: "",
-  fontSize: TEXT.maxFontSize,
-  aspect: 16 / 9,
-  lineWidthPer100: 0,
-  inkLeftPer100: 0,
-  hInkRightPer100: 0,
-  top: 0.4298,
-  bottom: 0.5847,
-  chars: [],
-};
+/**
+ * The wordmark's width in Koulen at 100px (sum of advances, any underscore
+ * position), rounded up a little so the estimate errs on the small side.
+ */
+const ESTIMATED_WIDTH_PER100 = 620;
+// Ink top and bottom around centerY, per unit of font size (from the design).
+const INK_ABOVE_CENTER = 0.2704;
+const INK_BELOW_CENTER = 0.3263;
+
+/**
+ * Used until the font is loaded and measured: the design's layout, shrunk to fit
+ * the canvas width the same way computeLayout does, so narrow (portrait) screens
+ * don't clip the sides while the font loads.
+ */
+function estimatedLayout(aspect: number): Layout {
+  const fontSize = Math.min(
+    TEXT.maxFontSize,
+    (TEXT.maxWidth * aspect * 100) / ESTIMATED_WIDTH_PER100,
+  );
+  return {
+    text: "",
+    fontSize,
+    aspect,
+    lineWidthPer100: 0,
+    inkLeftPer100: 0,
+    hInkRightPer100: 0,
+    top: TEXT.centerY - fontSize * INK_ABOVE_CENTER,
+    bottom: TEXT.centerY + fontSize * INK_BELOW_CENTER,
+    chars: [],
+  };
+}
+
+const viewportAspect = () => window.innerWidth / window.innerHeight;
 
 /** Same greedy word wrap as the Text layer: breaks only between words. */
 function wrapLines(
@@ -297,26 +318,44 @@ function wordmarkFontLoaded() {
 }
 
 function useTextLayout(text: string): Layout {
-  const [layout, setLayout] = useState<Layout>(FALLBACK_LAYOUT);
+  // Client-only (DistantBeaconClient skips SSR), so the viewport is known here.
+  // The shader fills the viewport, so the canvas aspect is the viewport's.
+  const [layout, setLayout] = useState<Layout>(() =>
+    estimatedLayout(viewportAspect()),
+  );
   useEffect(() => {
     let cancelled = false;
+    let poll: ReturnType<typeof setInterval> | undefined;
     const update = () => {
-      // Measuring with a fallback font puts the corner wordmark off its margin.
-      if (cancelled || !wordmarkFontLoaded()) return;
-      // The shader fills the viewport, so the canvas aspect is the viewport's.
-      const next = computeLayout(text, window.innerWidth / window.innerHeight);
+      if (cancelled) return;
+      // Measuring with a fallback font puts the corner wordmark off its margin,
+      // so until Koulen is in, keep the estimate (refitted to the viewport).
+      if (!wordmarkFontLoaded()) {
+        setLayout((l) => (l.text ? l : estimatedLayout(viewportAspect())));
+        return;
+      }
+      clearInterval(poll);
+      const next = computeLayout(text, viewportAspect());
       if (next) setLayout(next);
     };
     // The Text layer loads the Google font itself: measure once it has, which may
-    // be after this runs (loadingdone), or already (load()).
+    // be after this runs (loadingdone), or already (load()). iOS Safari doesn't
+    // reliably fire loadingdone for that load, so also check until it's in.
     document.fonts
       .load(`${TEXT.fontWeight} 100px "${TEXT.fontFamily}"`)
       .catch(() => undefined)
       .then(update);
+    document.fonts.ready.then(update);
+    if (!wordmarkFontLoaded()) {
+      poll = setInterval(update, 250);
+      // Gives up after 15s (e.g. offline): the estimate stays.
+      setTimeout(() => clearInterval(poll), 15_000);
+    }
     document.fonts.addEventListener("loadingdone", update);
     window.addEventListener("resize", update);
     return () => {
       cancelled = true;
+      clearInterval(poll);
       document.fonts.removeEventListener("loadingdone", update);
       window.removeEventListener("resize", update);
     };
