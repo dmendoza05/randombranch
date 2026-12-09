@@ -33,11 +33,22 @@ const graffiti = Permanent_Marker({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s · Daniel Mendoza",
-    default: "Daniel Mendoza",
+    template: "%s · Randombranch",
+    default: "Randombranch",
   },
   description:
-    "Daniel Mendoza: a calling card and a showcase of selected work.",
+    "Randombranch: a personal site with a daily gallery of branch photography and a showcase of selected work.",
+  applicationName: "Randombranch",
+  authors: [{ name: "Daniel Mendoza", url: "https://github.com/dmendoza05" }],
+  creator: "Daniel Mendoza",
+  openGraph: {
+    type: "website",
+    siteName: "Randombranch",
+    title: "Randombranch",
+    description:
+      "A personal site with a daily gallery of branch photography and a showcase of selected work.",
+  },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

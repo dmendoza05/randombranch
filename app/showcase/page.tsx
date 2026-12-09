@@ -3,7 +3,7 @@ import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "Showcase",
-  description: "Selected work by Daniel Mendoza.",
+  description: "Selected work and side projects from Randombranch.",
 };
 
 type Work = {

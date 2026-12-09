@@ -835,7 +835,14 @@ function Beacon({
       onClick={onClick}
       aria-hidden
     >
-      <canvas ref={canvas} className="block h-full w-full" />
+      {/* Sized inline on purpose: without an inline size, createShader fixes the
+          canvas at the pixel size it measures on start, so it never follows the
+          window when it's resized. */}
+      <canvas
+        ref={canvas}
+        className="block h-full w-full"
+        style={{ width: "100%", height: "100%" }}
+      />
       {/* A slide's backdrop photo covers the shader, so the wordmark is drawn
           again on top of it, where the shader draws it. */}
       <BackdropImages visible={currentSlide === 1} />

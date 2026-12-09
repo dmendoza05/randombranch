@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .b { fill: none; stroke: #18181b; stroke-linecap: round; stroke-linejoin: round; }
+    .l { fill: #18181b; }
+    @media (prefers-color-scheme: dark) {
+      .b { stroke: #fafafa; }
+      .l { fill: #fafafa; }
+    }
+  </style>
+  <!-- Main branch, lower left to upper right, with two side twigs -->
+  <path class="b" stroke-width="2.6" d="M3 29 C9 23 14 18 18 13 S25 6 29 3" />
+  <path class="b" stroke-width="1.8" d="M11.5 21 C11 16 8.5 13 6 11" />
+  <path class="b" stroke-width="1.8" d="M18.5 12.5 C22 13 25 15.5 27 18" />
+  <!-- Leaves -->
+  <path class="l" d="M6 11 C3 10.5 2 7.5 2.5 5 C5 6 7 8 6 11 Z" />
+  <path class="l" d="M27 18 C30 18 31 21 30.5 23.5 C28 22.5 26 20.5 27 18 Z" />
+  <path class="l" d="M29 3 C29.5 5.5 28 8 25.5 8.5 C25.5 6 26.5 3.5 29 3 Z" />
+  <path class="l" d="M15 16.5 C13 15 13 12.5 14.5 10.5 C16 12 16.5 14.5 15 16.5 Z" />
+</svg>

@@ -19,7 +19,7 @@ export default function Home() {
           }
         >
           {/* Slide 1: randombranch (drawn by the background shader) */}
-          <h1 className="sr-only">Daniel Mendoza</h1>
+          <h1 className="sr-only">Randombranch</h1>
 
           {/* Slide 2: today's branch photos from Unsplash (worker/unsplash.ts) */}
           <DailyBranches />
