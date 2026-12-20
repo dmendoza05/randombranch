@@ -1,50 +1,35 @@
-// The credits Unsplash asks for: the photographer's, and Unsplash's own.
+// The credit Unsplash asks for: the photographer's, and Unsplash's own.
 
-import { type DailyPhoto, UNSPLASH_URL } from "./photos";
+import type { DailyPhoto } from "./photos";
 
-export function UnsplashCredit() {
-  return (
-    <a
-      href={UNSPLASH_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="pointer-events-auto shrink-0 font-mono text-white/70 underline-offset-2 hover:text-white hover:underline"
-    >
-      Photos from Unsplash
-    </a>
-  );
-}
+/** Unsplash's home page, with the referral params its guidelines ask for. */
+const UNSPLASH_URL =
+  "https://unsplash.com/?utm_source=randombranch&utm_medium=referral";
 
 const creditLink = "pointer-events-auto underline-offset-2 hover:underline";
 
 /**
- * The credit Unsplash asks for: "Photo by <photographer> on Unsplash", linking
- * the photographer's profile and Unsplash (both with UTM params). With
- * `linkPhoto`, "Photo" also links to the photo's own page.
+ * The credit Unsplash asks for: "Photo by <photographer> on Unsplash". "Photo"
+ * links to the photo's own page, the name to the photographer's profile and
+ * "Unsplash" to Unsplash (all with UTM params).
  */
 export function PhotoCredit({
   photo,
-  linkPhoto = false,
   linkClassName = creditLink,
 }: {
   photo: DailyPhoto;
-  linkPhoto?: boolean;
   linkClassName?: string;
 }) {
   return (
     <>
-      {linkPhoto ? (
-        <a
-          href={photo.photoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={linkClassName}
-        >
-          Photo
-        </a>
-      ) : (
-        "Photo"
-      )}{" "}
+      <a
+        href={photo.photoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={linkClassName}
+      >
+        Photo
+      </a>{" "}
       by{" "}
       <a
         href={photo.authorUrl}

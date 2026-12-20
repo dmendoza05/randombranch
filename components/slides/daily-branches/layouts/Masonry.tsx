@@ -1,6 +1,7 @@
 "use client";
 
 import type { DailyPhoto } from "../photos";
+import { usePhotoBackdrop } from "../backdrop";
 import { Tile } from "../Tile";
 import { useSize } from "../util";
 
@@ -68,9 +69,11 @@ function planMasonry(
 
 /**
  * Layout 2: masonry. Columns of photos at close to their own aspect ratios, sized
- * so the whole set fills the slide (see planMasonry).
+ * so the whole set fills the slide (see planMasonry). Clicking a photo fills the
+ * page's background with it (again to clear it).
  */
 export default function Masonry({ photos }: { photos: DailyPhoto[] }) {
+  const { selectedId, toggle } = usePhotoBackdrop();
   const [ref, size] = useSize<HTMLDivElement>();
   const plan = size && planMasonry(photos, size.width, size.height);
   return (
@@ -89,7 +92,12 @@ export default function Masonry({ photos }: { photos: DailyPhoto[] }) {
               className="min-h-0 basis-0"
               style={{ flexGrow: photo.height / photo.width }}
             >
-              <Tile photo={photo} sizes={`${Math.ceil(plan.columnWidth)}px`} />
+              <Tile
+                photo={photo}
+                sizes={`${Math.ceil(plan.columnWidth)}px`}
+                selected={selectedId === photo.id}
+                onClick={() => toggle(photo)}
+              />
             </li>
           ))}
         </ul>

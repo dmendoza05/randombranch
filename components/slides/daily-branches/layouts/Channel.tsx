@@ -3,7 +3,7 @@
 import type { ShaderInstance } from "shaders/js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DailyPhoto, sized } from "../photos";
-import { PhotoCredit, UnsplashCredit } from "../Credit";
+import { PhotoCredit } from "../Credit";
 import "./Channel.css";
 
 /** Width the TV loads each photo at (the shader samples it; Unsplash resizes it). */
@@ -479,19 +479,17 @@ export default function Channel({ photos }: { photos: DailyPhoto[] }) {
         >
           <PhotoCredit
             photo={photo}
-            linkPhoto
             linkClassName="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
           />
         </p>
         {channelButton(1)}
       </div>
 
-      {/* The channel number and the Unsplash credit. */}
+      {/* The channel number. */}
       <footer className="flex items-baseline justify-between gap-4 text-xs drop-shadow sm:text-sm">
         <p className="font-mono text-white/60">
           CH {String(channel + 1).padStart(2, "0")}/{String(n).padStart(2, "0")}
         </p>
-        <UnsplashCredit />
       </footer>
     </div>
   );

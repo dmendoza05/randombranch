@@ -1,0 +1,73 @@
+/* DailyBranches flipbook layout: the hint that shows, once the intro has run,
+   to drag (or slide the pointer) across the frame to the right. */
+@keyframes flipbook-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.flipbook-hint {
+  animation: flipbook-hint-in 400ms ease-out both;
+}
+
+/* The fingertip presses down, drags to the right, lifts and fades. */
+@keyframes flipbook-hint-drag {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(1.4);
+  }
+  12% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateX(var(--hint-travel)) scale(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateX(var(--hint-travel)) scale(1.4);
+  }
+}
+
+/* The trail it leaves behind, drawn from the left as it goes. */
+@keyframes flipbook-hint-trail {
+  0%,
+  12% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  62% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+.flipbook-hint-finger {
+  --hint-travel: 4.5rem;
+  animation: flipbook-hint-drag 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.flipbook-hint-trail {
+  transform-origin: left;
+  animation: flipbook-hint-trail 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipbook-hint,
+  .flipbook-hint-finger,
+  .flipbook-hint-trail {
+    animation: none;
+  }
+}

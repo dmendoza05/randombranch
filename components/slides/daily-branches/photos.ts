@@ -16,8 +16,6 @@ export type DailyPhoto = {
 export type DailyPhotos = { date: string; query?: string; photos: DailyPhoto[] };
 
 export const DAILY_URL = "/images/unsplash/daily.json";
-export const UNSPLASH_URL =
-  "https://unsplash.com/?utm_source=randombranch&utm_medium=referral";
 /** Widths offered to the browser; Unsplash's CDN resizes on request. */
 export const WIDTHS = [400, 640, 960, 1280];
 /** Tiles shown while the list loads. */

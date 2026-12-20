@@ -1,6 +1,7 @@
 "use client";
 
 import { type DailyPhoto } from "../photos";
+import { usePhotoBackdrop } from "../backdrop";
 import { Tile } from "../Tile";
 import "./Conveyor.css";
 
@@ -13,10 +14,11 @@ const CONVEYOR_SECONDS = 70;
  * Layout 3: CONVEYOR_LANES conveyor belts looping, each the opposite way to its
  * neighbours: columns moving up and down when the screen is wider than tall, rows
  * moving sideways when it's taller. Each photo keeps its own shape. A lane stops while a photo in it is
- * hovered or focused, so it can be clicked. The animation lives in Conveyor.css
+ * hovered or focused, so it can be clicked to fill the page's background. The animation lives in Conveyor.css
  * (.conveyor).
  */
 export default function Conveyor({ photos }: { photos: DailyPhoto[] }) {
+  const { selectedId, toggle } = usePhotoBackdrop();
   const lanes = Array.from({ length: CONVEYOR_LANES }, (_, l) =>
     photos.filter((_, i) => i % CONVEYOR_LANES === l),
   );
@@ -51,6 +53,8 @@ export default function Conveyor({ photos }: { photos: DailyPhoto[] }) {
                   <Tile
                     photo={photo}
                     sizes="(orientation: landscape) 34vw, 60vw"
+                    selected={selectedId === photo.id}
+                    onClick={() => toggle(photo)}
                   />
                 </li>
               )),

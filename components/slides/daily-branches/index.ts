@@ -7,6 +7,6 @@ const dailyBranches: Slide = {
   id: "daily-branches",
   Content: DailyBranches,
   Flair,
-  backdrop: true, // the bubbles layout fills the page with a photo
+  backdrop: true, // clicking a photo fills the page with it
 };
 export default dailyBranches;

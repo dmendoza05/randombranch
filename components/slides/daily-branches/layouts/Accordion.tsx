@@ -2,15 +2,18 @@
 
 import { useState } from "react";
 import { type DailyPhoto } from "../photos";
+import { usePhotoBackdrop } from "../backdrop";
 import { Tile } from "../Tile";
 
 /**
  * Layout 1: an accordion of strips, side by side on wide screens and stacked on
  * narrow ones. One strip is open at a time: the one under the mouse or keyboard
- * focus. On touch screens the first tap opens a strip and the next opens the photo.
+ * focus. On touch screens the first tap opens a strip. Clicking the open strip fills the
+ * page's background with its photo (again to clear it).
  */
 export default function Accordion({ photos }: { photos: DailyPhoto[] }) {
   const [open, setOpen] = useState(0);
+  const { selectedId, toggle } = usePhotoBackdrop();
   return (
     <ul className="flex min-h-0 flex-1 flex-col gap-1.5 sm:gap-2 md:flex-row">
       {photos.map((photo, i) => (
@@ -30,12 +33,8 @@ export default function Accordion({ photos }: { photos: DailyPhoto[] }) {
             photo={photo}
             sizes="(min-width: 768px) 60vw, 100vw"
             credit={i === open ? "always" : "never"}
-            onOpen={(e) => {
-              if (i !== open) {
-                e.preventDefault();
-                setOpen(i);
-              }
-            }}
+            selected={selectedId === photo.id}
+            onClick={() => (i === open ? toggle(photo) : setOpen(i))}
           />
         </li>
       ))}

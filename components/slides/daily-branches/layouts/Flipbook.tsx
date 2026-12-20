@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DailyPhoto, sized, BACKDROP_WIDTHS } from "../photos";
-import { PhotoCredit, UnsplashCredit } from "../Credit";
+import { PhotoCredit } from "../Credit";
 import { clamp, DRAG_THRESHOLD, useSize } from "../util";
+import { usePhotoBackdrop } from "../backdrop";
+import "./Flipbook.css";
 
 /** Strips the frame is cut into while one photo turns into the next. */
 const FLIP_STRIPS = 12;
@@ -47,12 +49,14 @@ function stripMask(t: number, page: number) {
  * touch screens, and ←/→ (or the prev/next buttons on small and touch screens)
  * turn a page at a time. Between two photos the
  * frame turns strip by strip (STRIP_TURN). A bar of the photos' colours tracks the
- * place, and clicking the frame opens the photo on show. When the slide first
+ * place, and clicking the frame fills the page's background with the photo on
+ * show (again to clear it). When the slide first
  * shows, the book flips through once on its own.
  */
 export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
   const n = photos.length;
   const rootRef = useRef<HTMLDivElement>(null);
+  const { selectedId, toggle } = usePhotoBackdrop();
   const [areaRef, area] = useSize<HTMLDivElement>();
   /** The place in the book: 2.5 is halfway from the third photo to the fourth. */
   const [pos, setPos] = useState(0);
@@ -72,6 +76,16 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
   const [visible, setVisible] = useState(false);
   /** Set once the reader has flipped by hand (or the intro has run): no intro. */
   const handled = useRef(false);
+  /** Set once the reader has flipped by hand: the drag hint goes for good. */
+  const acted = useRef(false);
+  /** Whether the hint to drag across the frame is showing (after the intro). */
+  const [hint, setHint] = useState(false);
+  /** The reader takes over from the intro and the hint. */
+  const takeOver = useCallback(() => {
+    handled.current = true;
+    acted.current = true;
+    setHint(false);
+  }, []);
   /** A touch drag in progress, and whether it moved enough not to be a click. */
   const press = useRef<{ x: number; moved: boolean } | null>(null);
   const wasDrag = useRef(false);
@@ -81,7 +95,16 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
     const el = rootRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
+      ([entry]) => {
+        setVisible(entry.isIntersecting);
+        // With reduced motion there's no intro: hint straight away.
+        if (
+          entry.isIntersecting &&
+          !acted.current &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          setHint(true);
+      },
       { threshold: 0.6 },
     );
     observer.observe(el);
@@ -93,13 +116,13 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
     (clientX: number) => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect?.width) return;
-      handled.current = true;
+      takeOver();
       if (turning.current) cancelAnimationFrame(turning.current.frame);
       turning.current = null;
       const f = clamp((clientX - rect.left) / rect.width, 0, 1);
       place(clamp(f * n - 0.5, 0, n - 1));
     },
-    [n, place],
+    [n, place, takeOver],
   );
 
   /**
@@ -107,7 +130,7 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
    * progress is heading, animating through the strips so the turn shows.
    */
   const turn = (step: number) => {
-    handled.current = true;
+    takeOver();
     const from = posRef.current;
     const to = clamp(
       (turning.current?.to ?? Math.round(from)) + step,
@@ -165,7 +188,10 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
       const p = Math.min(1, (now - start) / FLIP_INTRO_MS);
       place(((1 - Math.cos(p * 2 * Math.PI)) / 2) * (n - 1));
       if (p < 1) frame = requestAnimationFrame(tick);
-      else handled.current = true;
+      else {
+        handled.current = true;
+        if (!acted.current) setHint(true);
+      }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -181,7 +207,6 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
   const photoCredit = (
     <PhotoCredit
       photo={current}
-      linkPhoto
       linkClassName="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
     />
   );
@@ -222,21 +247,26 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
       >
         {area && (
           <div className="relative">
-            <a
-              href={current.photoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <div
+              role="button"
+              tabIndex={0}
+              aria-pressed={selectedId === current.id}
               draggable={false}
               aria-label={`Photo ${Math.round(pos) + 1} of ${n}, by ${current.author}${
                 current.alt ? `: ${current.alt}` : ""
-              }. Left and right arrows flip.`}
-              className="pointer-events-auto relative block touch-pan-y overflow-hidden rounded-lg shadow-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              }. Left and right arrows flip; Enter sets it as the background.`}
+              className="pointer-events-auto relative block cursor-pointer touch-pan-y overflow-hidden rounded-lg shadow-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               style={{
                 width: frameW,
                 height: frameH,
                 backgroundColor: photos[base].color ?? undefined,
               }}
               onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  toggle(current);
+                  return;
+                }
                 const step =
                   e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
                 if (!step) return;
@@ -266,7 +296,9 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
                 if (wasDrag.current) {
                   wasDrag.current = false;
                   e.preventDefault();
+                  return;
                 }
+                toggle(current);
               }}
             >
               {/* Every photo is in the frame, so all of them load up front; only
@@ -301,7 +333,29 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
                   />
                 );
               })}
-            </a>
+            </div>
+
+            {/* Once the intro has run, until the reader flips by hand: a
+                fingertip dragging to the right, to show how to flip. */}
+            {hint && (
+              <div
+                className="flipbook-hint pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center sm:bottom-6"
+                aria-hidden
+              >
+                <div className="flex items-center gap-3 rounded-full bg-black/45 py-2 pr-4 pl-3 text-white shadow-lg backdrop-blur-sm">
+                  <span className="relative flex h-6 w-24 items-center">
+                    <span className="absolute inset-x-3 h-0.5 rounded-full bg-white/20" />
+                    <span className="flipbook-hint-trail absolute right-3 left-3 h-0.5 rounded-full bg-white/70" />
+                    <span className="flipbook-hint-finger absolute left-0 h-6 w-6 rounded-full border-2 border-white bg-white/40 shadow" />
+                  </span>
+                  <span className="font-mono text-xs whitespace-nowrap sm:text-sm">
+                    <span className="[@media(hover:hover)]:hidden">Drag</span>
+                    <span className="[@media(hover:none)]:hidden">Slide</span>{" "}
+                    right to flip
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Previous / next over the frame, on wide touch screens only;
                 small and portrait screens get them in a row below. */}
@@ -350,8 +404,8 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
         />
       </div>
 
-      {/* The place in the book and the Unsplash credit; on wide screens the
-          photographer's credit too (small screens show it above the bar). */}
+      {/* The place in the book; on wide screens the photographer's credit too
+          (small screens show it above the bar). */}
       <footer className="flex items-baseline justify-between gap-4 text-xs drop-shadow sm:text-sm">
         <p className="min-w-0 truncate font-mono text-white/80">
           <span className="text-white/60">
@@ -363,7 +417,6 @@ export default function Flipbook({ photos }: { photos: DailyPhoto[] }) {
             {photoCredit}
           </span>
         </p>
-        <UnsplashCredit />
       </footer>
     </div>
   );

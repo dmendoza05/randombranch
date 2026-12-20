@@ -1,0 +1,17 @@
+/* The layout's card (LayoutInfo) drops in as it opens. */
+@keyframes layout-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.layout-info:not([hidden]) {
+  animation: layout-info-in 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout-info:not([hidden]) {
+    animation: none;
+  }
+}

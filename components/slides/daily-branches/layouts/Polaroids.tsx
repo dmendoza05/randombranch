@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type DailyPhoto, sized, WIDTHS } from "../photos";
 import { clamp, DRAG_THRESHOLD, useSize } from "../util";
 import { PhotoCredit } from "../Credit";
+import { toBackdrop } from "../backdrop";
+import { useBackdrop } from "@/components/slideshow/Backdrop";
 import "./Polaroids.css";
 
 /** A seeded random number generator (mulberry32), so a scatter can be repeated. */
@@ -66,7 +68,8 @@ const polaroidCard = (color: string | null) =>
  * top of the pile. Clicking (or Enter) a print picks it up: it straightens, grows
  * and shows the photographer's name on its strip. Clicking again flips it over to
  * the photo's details and a link to its Unsplash page; clicking the back flips it
- * again. Escape or a click elsewhere puts it down. "Shuffle" throws them again.
+ * again. Escape or a click elsewhere puts it down. Picking a print up also
+ * makes it the page's background. "Shuffle" throws them again.
  * The scatter is seeded by the day, so everyone sees the same table.
  */
 export default function Polaroids({ photos, date }: { photos: DailyPhoto[]; date: string }) {
@@ -87,6 +90,15 @@ export default function Polaroids({ photos, date }: { photos: DailyPhoto[]; date
   const [selected, setSelected] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
+
+  // The last print picked up fills the page's background (Backdrop), and stays
+  // there once it's put down, until another print is picked up.
+  const { setPhoto } = useBackdrop();
+  useEffect(() => {
+    const photo = selected && photos.find((p) => p.id === selected);
+    if (photo) setPhoto(toBackdrop(photo));
+  }, [selected, photos, setPhoto]);
+  useEffect(() => () => setPhoto(null), [setPhoto]);
 
   const drag = useRef<{
     id: string;

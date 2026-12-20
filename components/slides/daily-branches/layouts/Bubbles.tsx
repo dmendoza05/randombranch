@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type DailyPhoto, sized, WIDTHS, BACKDROP_WIDTHS } from "../photos";
-import { PhotoCredit, UnsplashCredit } from "../Credit";
+import { type DailyPhoto, sized, WIDTHS } from "../photos";
+import { toBackdrop } from "../backdrop";
+import { PhotoCredit } from "../Credit";
 import { useBackdrop } from "@/components/slideshow/Backdrop";
 import "./Bubbles.css";
 
@@ -26,18 +27,7 @@ export default function Bubbles({ photos }: { photos: DailyPhoto[] }) {
   // The photo fills the page's background, drawn behind the wordmark (Backdrop).
   const { setPhoto } = useBackdrop();
   useEffect(() => {
-    setPhoto(
-      active
-        ? {
-            id: active.id,
-            src: sized(active.url, 1920),
-            srcSet: BACKDROP_WIDTHS.map(
-              (w) => `${sized(active.url, w)} ${w}w`,
-            ).join(", "),
-            color: active.color,
-          }
-        : null,
-    );
+    setPhoto(active ? toBackdrop(active) : null);
   }, [active, setPhoto]);
   useEffect(() => () => setPhoto(null), [setPhoto]);
 
@@ -91,8 +81,7 @@ export default function Bubbles({ photos }: { photos: DailyPhoto[] }) {
         ))}
       </ul>
 
-      {/* Required credit for the photo in the background, on the same row as
-          the Unsplash credit (this layout draws the footer itself). */}
+      {/* Required credit for the photo in the background. */}
       <footer className="flex items-baseline justify-between gap-4 text-xs drop-shadow sm:text-sm">
         <p
           className={`min-w-0 truncate font-mono text-white/80 transition-opacity ${
@@ -103,14 +92,12 @@ export default function Bubbles({ photos }: { photos: DailyPhoto[] }) {
           {active ? (
             <PhotoCredit
               photo={active}
-              linkPhoto
               linkClassName="pointer-events-auto underline-offset-2 hover:text-white hover:underline"
             />
           ) : (
             "\u00a0"
           )}
         </p>
-        <UnsplashCredit />
       </footer>
     </div>
   );

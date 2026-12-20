@@ -1,0 +1,48 @@
+/* DailyBranches arc layout. */
+
+/* The cards round the sides darken by how far round they are (--dim, 0–1). */
+.arc-dim {
+  background: rgb(0 0 0);
+  opacity: calc(var(--dim, 0) * 0.6);
+}
+
+.arc-photo {
+  animation: arc-photo-in 500ms ease-out both;
+}
+
+@keyframes arc-photo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The photographer's name rises in (or drops in, turning back) as a new
+   photo reaches the top. */
+.arc-title {
+  animation: 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.arc-title-next {
+  animation-name: arc-title-next;
+}
+.arc-title-prev {
+  animation-name: arc-title-prev;
+}
+
+@keyframes arc-title-next {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes arc-title-prev {
+  from {
+    transform: translateY(-105%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-photo,
+  .arc-title {
+    animation: none;
+  }
+}

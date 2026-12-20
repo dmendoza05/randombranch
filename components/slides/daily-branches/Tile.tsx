@@ -24,27 +24,31 @@ export function Tile({
   photo,
   sizes,
   credit = "hover",
-  onOpen,
+  selected = false,
+  onClick,
 }: {
   photo: DailyPhoto;
   /** The img sizes attribute: how wide the tile is drawn. */
   sizes: string;
   credit?: Credit;
-  /** Runs before the link opens; call preventDefault to keep it from opening. */
-  onOpen?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** Whether this photo fills the page's background. */
+  selected?: boolean;
+  /** Runs when the tile is clicked (e.g. to set the page's background). */
+  onClick?: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <figure
-      className="group pointer-events-auto relative h-full overflow-hidden rounded-lg bg-white/10 shadow-lg"
+      className={`group pointer-events-auto relative h-full overflow-hidden rounded-lg bg-white/10 shadow-lg ring-white/80 ${
+        selected ? "ring-2" : ""
+      }`}
       style={photo.color ? { backgroundColor: photo.color } : undefined}
     >
-      <a
-        href={photo.photoUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onOpen}
-        className="block h-full w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onClick}
+        className="block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
       >
         {/* Unsplash serves and resizes its own photos (its API terms require
             hotlinking), and a static export has no image optimizer. */}
@@ -62,7 +66,7 @@ export function Tile({
             loaded ? "opacity-100" : "opacity-0"
           }`}
         />
-      </a>
+      </button>
       {/* Required credit, shown as `credit` says. */}
       <figcaption
         className={`pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent px-2.5 pt-6 pb-2 text-xs text-white transition-opacity ${CREDIT_CLASS[credit]}`}

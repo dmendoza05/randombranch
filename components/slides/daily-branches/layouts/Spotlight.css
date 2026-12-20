@@ -1,0 +1,101 @@
+/* DailyBranches spotlight layout. */
+
+/* The morph: a thumbnail growing into the large spot and the large photo
+   shrinking back into the row (and the thumbnails between shifting over). */
+::view-transition-group(.spotlight-morph) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+/* Thumbnail and large spot differ in shape: crop the picture as the box
+   changes, rather than stretch it. */
+::view-transition-old(.spotlight-morph),
+::view-transition-new(.spotlight-morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Hand over from the old picture to the new one right at the start: the
+     old one is a capture at its old size, so a thumbnail growing would stay a
+     stretched, blurry capture for most of the way. The new one is captured
+     at its final size, so it stays sharp as it grows. */
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
+
+/* The caption over the large photo: its own layer, crossfading old words to
+   new over the morph (the new words also rise in, .spotlight-title). */
+::view-transition-group(spotlight-caption) {
+  animation-duration: 300ms;
+}
+
+/* The rest of the page (the shader behind) stays live during the morph,
+   instead of crossfading from a still of itself. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* The photos fade in when they first arrive (only then: see `settled`). */
+.spotlight-photo-in {
+  animation: spotlight-photo-in 500ms ease-out both;
+}
+
+@keyframes spotlight-photo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* What's in the photo rises in as the photo changes. */
+.spotlight-title {
+  animation: spotlight-title-in 650ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms both;
+}
+
+@keyframes spotlight-title-in {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+.spotlight-thumb {
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 300ms;
+  filter: brightness(0.8);
+}
+
+.spotlight-thumb:hover,
+.spotlight-thumb:focus-visible {
+  transform: translateY(-4px);
+  filter: none;
+}
+
+/* The row scrolls sideways without showing a scrollbar. */
+.spotlight-rail {
+  scrollbar-width: none;
+}
+.spotlight-rail::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.spotlight-morph),
+  ::view-transition-old(.spotlight-morph),
+  ::view-transition-new(.spotlight-morph),
+  ::view-transition-group(spotlight-caption),
+  ::view-transition-old(spotlight-caption),
+  ::view-transition-new(spotlight-caption) {
+    animation: none;
+  }
+
+  .spotlight-photo-in,
+  .spotlight-title {
+    animation: none;
+  }
+
+  .spotlight-thumb {
+    transition: none;
+  }
+}

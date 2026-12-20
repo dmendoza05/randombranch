@@ -1,0 +1,60 @@
+/* DailyBranches Cover Flow layout. */
+
+.coverflow-stage {
+  /* A sliver of shiny floor under the row of photos. */
+  background: radial-gradient(
+    ellipse 60% 30% at 50% 78%,
+    rgb(255 255 255 / 0.06),
+    transparent 70%
+  );
+}
+
+.coverflow-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Photos glide to their places (not while a drag moves them by hand). */
+.coverflow-glide {
+  transition:
+    transform 550ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 550ms ease-out;
+}
+
+/* A soft glare across a photo as it turns away from the light. */
+.coverflow-sheen {
+  background: linear-gradient(
+    105deg,
+    rgb(0 0 0 / 0.55),
+    rgb(255 255 255 / 0.08) 45%,
+    rgb(0 0 0 / 0.35)
+  );
+}
+
+/* The reflection fades out as it goes down the floor. */
+.coverflow-reflection {
+  opacity: 0.32;
+  mask-image: linear-gradient(to bottom, #000, transparent 45%);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 45%);
+}
+
+/* A photo fades in when it's put in (it's only put in once decoded). */
+@keyframes coverflow-photo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.coverflow-photo {
+  animation: coverflow-photo-in 500ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverflow-glide {
+    transition: none;
+  }
+
+  .coverflow-photo {
+    animation: none;
+  }
+}
