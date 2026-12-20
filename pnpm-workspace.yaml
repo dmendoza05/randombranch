@@ -1,3 +1,10 @@
+# A single-package project. pnpm only reads `allowBuilds` from this file, but
+# older pnpm versions (as on the build server) refuse it without `packages`.
+packages:
+  - "."
+
+# Dependencies allowed to run their install scripts: wrangler needs both
+# (esbuild's binary for bundling, workerd's for the local Workers runtime).
 allowBuilds:
-  esbuild: set this to true or false
-  workerd: set this to true or false
+  esbuild: true
+  workerd: true

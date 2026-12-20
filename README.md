@@ -31,21 +31,23 @@ This site does one thing: introduce me and point to what I've built. It is meant
 
 ## Getting Started
 
+This project uses [pnpm](https://pnpm.io).
+
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Edit `app/page.tsx` and the page updates as you save.
 
 ### Scripts
 
-| Command         | Description                    |
-| --------------- | ------------------------------ |
-| `npm run dev`   | Start the dev server           |
-| `npm run build` | Build for production           |
-| `npm run start` | Serve the production build     |
-| `npm run lint`  | Lint the codebase              |
+| Command      | Description                |
+| ------------ | -------------------------- |
+| `pnpm dev`   | Start the dev server       |
+| `pnpm build` | Build for production       |
+| `pnpm start` | Serve the production build |
+| `pnpm lint`  | Lint the codebase          |
 
 ## Project Structure
 
